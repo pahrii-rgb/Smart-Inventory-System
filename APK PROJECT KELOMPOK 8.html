@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Inventory Management System</title>
+  <style>
+    :root {
+      --bg-base: #060B16;
+      --bg-surface: #0D1526;
+      --bg-elevated: #131E36;
+      --bg-input: #080E1C;
+      --border-subtle: rgba(99, 102, 241, 0.22);
+      --border-cyan: rgba(6, 182, 212, 0.35);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --cyan: #06B6D4;
+      --cyan-light: #22D3EE;
+      --indigo: #6366F1;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --rose: #F43F5E;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(6, 182, 212, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(99, 102, 241, 0.14), transparent 38%),
+        radial-gradient(circle at 80% 88%, rgba(16, 185, 129, 0.08), transparent 35%),
+        linear-gradient(to right, rgba(6, 182, 212, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* HUD Elevated Card */
+    .hud-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(19, 30, 54, 0.92) 0%, rgba(13, 21, 38, 0.96) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(148, 163, 184, 0.08);
+    }
+
+    .hud-corners::before,
+    .hud-corners::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .hud-corners::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--cyan);
+      border-left: 2px solid var(--cyan);
+      border-top-left-radius: 10px;
+    }
+
+    .hud-corners::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid var(--amber);
+      border-right: 2px solid var(--amber);
+      border-bottom-right-radius: 10px;
+    }
+
+    .top-accent-line {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--amber));
+    }
+
+    /* Form Inputs */
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #CBD5E1;
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.18);
+    }
+
+    .field-input option {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #06B6D4, #0284C7);
+      color: #04101E;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.25);
+    }
+
+    .btn-cyan:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #04150E;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    .btn-outline-cyan {
+      background: rgba(6, 182, 212, 0.1);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: var(--cyan-light);
+    }
+
+    .btn-outline-cyan:hover:not(:disabled) {
+      background: rgba(6, 182, 212, 0.2);
+    }
+
+    .btn-outline-indigo {
+      background: rgba(99, 102, 241, 0.12);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: #A5B4FC;
+    }
+
+    .btn-outline-indigo:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.22);
+    }
+
+    .btn-outline-emerald {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6EE7B7;
+    }
+
+    .btn-outline-emerald:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-outline-rose {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #FDA4AF;
+    }
+
+    .btn-outline-rose:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.22);
+    }
+
+    .btn-rose {
+      background: #E11D48;
+      color: #FFF1F2;
+      font-weight: 700;
+    }
+
+    .btn-rose:hover:not(:disabled) {
+      background: #F43F5E;
+    }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.65);
+      border-color: rgba(71, 85, 105, 0.5);
+      color: #CBD5E1;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.8);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 11.5px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      border: 1px solid transparent;
+    }
+
+    .badge-emerald {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34D399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-amber {
+      background: rgba(245, 158, 11, 0.15);
+      color: #FBBF24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-rose {
+      background: rgba(244, 63, 94, 0.15);
+      color: #FB7185;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .badge-cyan {
+      background: rgba(6, 182, 212, 0.15);
+      color: #22D3EE;
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+
+    .badge-indigo {
+      background: rgba(99, 102, 241, 0.16);
+      color: #A5B4FC;
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+
+    /* Login Screen */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 410px;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .login-header {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+      background: rgba(8, 14, 28, 0.65);
+    }
+
+    .login-body {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .pwd-wrap {
+      position: relative;
+    }
+
+    .pwd-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+    }
+
+    .pwd-toggle:hover {
+      color: var(--cyan-light);
+    }
+
+    /* App Layout */
+    .app-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: rgba(10, 17, 32, 0.92);
+      border-bottom: 1px solid rgba(6, 182, 212, 0.22);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-body {
+      flex: 1;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    /* Left Sidebar (Admin Only) */
+    .sidebar {
+      width: 230px;
+      flex-shrink: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 82px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(30, 41, 59, 0.55);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.18), rgba(99, 102, 241, 0.14));
+      border-color: rgba(6, 182, 212, 0.4);
+      color: var(--cyan-light);
+    }
+
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .main-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* KPI Grids */
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      padding: 16px;
+    }
+
+    .kpi-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead tr {
+      background: rgba(8, 14, 28, 0.85);
+      border-bottom: 1px solid rgba(6, 182, 212, 0.22);
+    }
+
+    th {
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cyan-light);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+    }
+
+    tbody tr:hover {
+      background: rgba(6, 182, 212, 0.06);
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    /* POS Split Layout */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    .catalog-item {
+      background: rgba(10, 17, 32, 0.85);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .catalog-item:hover:not(.out-of-stock) {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .catalog-item.selected {
+      border-color: var(--cyan-light);
+      background: rgba(6, 182, 212, 0.16);
+      box-shadow: 0 0 0 1px var(--cyan);
+    }
+
+    .catalog-item.out-of-stock {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Quick Nominal Buttons */
+    .nominal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .nominal-btn {
+      background: rgba(19, 30, 54, 0.9);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--cyan-light);
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nominal-btn:hover {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--cyan-light);
+    }
+
+    /* Digital Thermal Receipt */
+    .receipt-paper {
+      background: #070D19;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .receipt-divider {
+      border-top: 1px dashed rgba(6, 182, 212, 0.32);
+      margin: 4px 0;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      overflow: hidden;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      padding: 11px 14px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      background: var(--bg-surface);
+      pointer-events: auto;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060B16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E293B;
+      border-radius: 3px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .workspace-body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .nav-btn {
+        width: auto;
+        white-space: nowrap;
+      }
+      .pos-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid-4,
+      .kpi-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .nominal-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast-container" class="toast-wrap"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: LOGIN SCREEN (NO DEMO HINTS / NO WHITE)           -->
+  <!-- ========================================================= -->
+  <main id="login-view" class="login-wrapper">
+    <svg style="position:absolute;width:520px;height:520px;opacity:0.18;pointer-events:none;" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+      <circle cx="200" cy="200" r="185" stroke="#06B6D4" stroke-width="1" stroke-dasharray="12 8" />
+      <circle cx="200" cy="200" r="142" stroke="#6366F1" stroke-width="1" stroke-dasharray="48 16 8 16" />
+      <polygon points="200,32 345,116 345,284 200,368 55,284 55,116" stroke="#F59E0B" stroke-width="0.9" stroke-opacity="0.6" />
+    </svg>
+
+    <div class="hud-card hud-corners login-box">
+      <div class="top-accent-line"></div>
+      <div class="login-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" fill="#0D1526" stroke="#06B6D4" stroke-width="2"/>
+              <circle cx="14" cy="14" r="3" fill="#F59E0B"/>
+            </svg>
+            <span class="mono" style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:#22D3EE;">PROJECT UAS</span>
+          </div>
+          <span class="badge badge-indigo">KELOMPOK 8</span>
+        </div>
+        <h1 style="font-size:19px;font-weight:700;color:#F8FAFC;">Smart Inventory Management System</h1>
+        <p style="font-size:12px;color:#94A3B8;margin-top:3px;">Aplikasi Kasir &amp; Manajemen Stok Toko</p>
+        <div class="mono" style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.6);font-size:11px;color:#22D3EE;display:flex;align-items:center;gap:8px;">
+          <span style="width:7px;height:7px;border-radius:50%;background:#10B981;display:inline-block;"></span>
+          <span id="login-clock">Memuat waktu...</span>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-body">
+        <div id="login-lock-box" class="hidden" style="padding:12px;border-radius:7px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);font-size:12px;color:#FECDD3;">
+          <p style="font-weight:700;color:#FDA4AF;margin-bottom:4px;">Akses Terkunci (Gagal Login 3 Kali)</p>
+          <p style="margin-bottom:10px;">Batas percobaan masuk telah tercapai. Klik tombol di bawah untuk mengulang sesi.</p>
+          <button type="button" onclick="resetLoginLock()" class="btn btn-rose" style="width:100%;">Reset Sesi</button>
+        </div>
+
+        <div id="login-err-box" class="hidden" style="padding:10px 12px;border-radius:7px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:12px;color:#FDE68A;">
+          <span id="login-err-msg">Username atau password salah.</span>
+        </div>
+
+        <div>
+          <label for="login-user" class="field-label">Username</label>
+          <input id="login-user" type="text" class="field-input" autocomplete="off" required placeholder="Masukkan username" />
+        </div>
+
+        <div>
+          <label for="login-pass" class="field-label">Password</label>
+          <div class="pwd-wrap">
+            <input id="login-pass" type="password" class="field-input" style="padding-right:38px;" required placeholder="Masukkan password" />
+            <button type="button" class="pwd-toggle" onclick="togglePassword()" aria-label="Tampilkan atau sembunyikan password">
+              <svg id="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eye-closed" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button id="login-submit-btn" type="submit" class="btn btn-cyan" style="width:100%;padding:11px;">
+          Masuk ke Sistem
+        </button>
+      </form>
+
+      <div style="padding:11px 24px;background:rgba(6,11,22,0.8);border-top:1px solid rgba(51,65,85,0.6);display:flex;justify-content:space-between;font-size:11px;color:#94A3B8;">
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: MAIN APPLICATION WORKSPACE                        -->
+  <!-- ========================================================= -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="top-accent-line"></div>
+      <div class="topbar-inner">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" fill="#0D1526" stroke="#06B6D4" stroke-width="2"/>
+            <polygon points="14,7 20,10.5 20,17.5 14,21 8,17.5 8,10.5" fill="none" stroke="#F59E0B" stroke-width="1.4"/>
+            <circle cx="14" cy="14" r="2.5" fill="#22D3EE"/>
+          </svg>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#F8FAFC;">Smart Inventory Management System</div>
+            <div id="header-clock" class="mono" style="font-size:11px;color:#94A3B8;">Memuat waktu...</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:7px;background:rgba(19,30,54,0.9);border:1px solid rgba(99,102,241,0.3);">
+            <span style="width:7px;height:7px;border-radius:50%;background:#10B981;"></span>
+            <span id="active-username" style="font-size:13px;font-weight:700;color:#F8FAFC;">user</span>
+            <span id="active-role-badge" class="badge badge-cyan">Peran</span>
+          </div>
+
+          <button type="button" onclick="logoutApp()" class="btn btn-outline-rose btn-sm">
+            Simpan &amp; Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Left Sidebar (Visible ONLY for Admin; Hidden for Kasir) -->
+      <aside id="admin-sidebar" class="hud-card sidebar">
+        <button type="button" data-view="inventory" onclick="switchView('inventory')" class="nav-btn active">
+          <span class="nav-dot" style="background:#06B6D4;"></span>
+          <span>Inventaris Barang</span>
+        </button>
+        <button type="button" data-view="pos" onclick="switchView('pos')" class="nav-btn">
+          <span class="nav-dot" style="background:#F59E0B;"></span>
+          <span>Transaksi Penjualan</span>
+        </button>
+        <button type="button" data-view="reports" onclick="switchView('reports')" class="nav-btn">
+          <span class="nav-dot" style="background:#10B981;"></span>
+          <span>Laporan Transaksi</span>
+        </button>
+        <button type="button" data-view="audit" onclick="switchView('audit')" class="nav-btn">
+          <span class="nav-dot" style="background:#6366F1;"></span>
+          <span>Riwayat Login</span>
+        </button>
+        <button type="button" data-view="txtfiles" onclick="switchView('txtfiles')" class="nav-btn">
+          <span class="nav-dot" style="background:#38BDF8;"></span>
+          <span>File Database</span>
+        </button>
+      </aside>
+
+      <!-- Main Stage -->
+      <div class="main-stage">
+
+        <!-- =================================================== -->
+        <!-- SECTION 1: INVENTARIS BARANG (ADMIN)                -->
+        <!-- =================================================== -->
+        <section id="view-inventory" class="view-section" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="kpi-grid-4">
+            <div class="hud-card kpi-card" style="border-left:3px solid #06B6D4;">
+              <div class="kpi-title" style="color:#22D3EE;">Total SKU</div>
+              <div id="kpi-sku" class="kpi-value mono">0 / 100</div>
+            </div>
+            <div class="hud-card kpi-card" style="border-left:3px solid #6366F1;">
+              <div class="kpi-title" style="color:#A5B4FC;">Total Unit Stok</div>
+              <div id="kpi-units" class="kpi-value mono">0 unit</div>
+            </div>
+            <div class="hud-card kpi-card" style="border-left:3px solid #F59E0B;">
+              <div class="kpi-title" style="color:#FBBF24;">Stok Menipis / Habis</div>
+              <div id="kpi-alerts" class="kpi-value mono" style="color:#FBBF24;">0 item</div>
+            </div>
+            <div class="hud-card kpi-card" style="border-left:3px solid #10B981;">
+              <div class="kpi-title" style="color:#34D399;">Estimasi Nilai Aset</div>
+              <div id="kpi-asset" class="kpi-value mono" style="color:#34D399;">Rp 0</div>
+            </div>
+          </div>
+
+          <div class="hud-card" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:220px;max-width:360px;">
+              <input id="inv-search" type="text" class="field-input" oninput="renderInventory()" placeholder="Cari kode atau nama barang..." />
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" onclick="sortInventoryByCode()" class="btn btn-outline-cyan">
+                Urutkan Kode
+              </button>
+              <button type="button" onclick="openModal('modal-add-edit', true)" class="btn btn-cyan">
+                + Tambah Barang
+              </button>
+              <button type="button" onclick="openModal('modal-reset')" class="btn btn-outline-rose">
+                Reset Data Awal
+              </button>
+            </div>
+          </div>
+
+          <div class="hud-card hud-corners" style="overflow:hidden;">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th class="text-right">Harga Beli</th>
+                    <th class="text-right">Harga Jual</th>
+                    <th class="text-right">Stok</th>
+                    <th>Status</th>
+                    <th class="text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="inv-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================== -->
+        <!-- SECTION 2: TRANSAKSI PENJUALAN (ADMIN & KASIR)      -->
+        <!-- =================================================== -->
+        <section id="view-pos" class="view-section hidden">
+          <div class="pos-grid">
+            <!-- Left: Interactive Catalog Grid -->
+            <div class="hud-card hud-corners" style="overflow:hidden;">
+              <div style="padding:14px 16px;border-bottom:1px solid rgba(6,182,212,0.2);background:rgba(8,14,28,0.65);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <h2 style="font-size:14px;font-weight:700;color:#F8FAFC;">Katalog Barang Toko</h2>
+                  <p style="font-size:11.5px;color:#94A3B8;">Klik kartu barang tersedia untuk memilih ke form pembayaran.</p>
+                </div>
+                <div style="width:200px;">
+                  <input id="pos-catalog-search" type="text" class="field-input" style="padding:7px 10px;font-size:12px;" oninput="renderPosCatalog()" placeholder="Filter barang..." />
+                </div>
+              </div>
+              <div id="pos-catalog-grid" class="catalog-grid"></div>
+            </div>
+
+            <!-- Right: Checkout Form + Kembalian + Digital Receipt -->
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="hud-card hud-corners" style="padding:18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid rgba(51,65,85,0.6);margin-bottom:14px;">
+                  <h2 style="font-size:14px;font-weight:700;color:#F8FAFC;">Transaksi Penjualan</h2>
+                  <span class="mono" style="font-size:11px;color:#94A3B8;">Petugas: <strong id="pos-operator-name" style="color:#22D3EE;">-</strong></span>
+                </div>
+
+                <form id="pos-checkout-form" style="display:flex;flex-direction:column;gap:14px;">
+                  <div>
+                    <label for="pos-select-item" class="field-label">Pilih Barang</label>
+                    <select id="pos-select-item" class="field-input" onchange="onPosItemChanged()" required></select>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px;border-radius:7px;background:rgba(8,14,28,0.8);border:1px solid rgba(51,65,85,0.7);">
+                    <div>
+                      <span style="font-size:11px;color:#94A3B8;display:block;">Harga Satuan</span>
+                      <span id="pos-info-price" class="mono" style="font-size:12.5px;font-weight:700;color:#F8FAFC;">Rp 0</span>
+                    </div>
+                    <div>
+                      <span style="font-size:11px;color:#94A3B8;display:block;">Sisa Stok</span>
+                      <span id="pos-info-stock" class="mono" style="font-size:12.5px;font-weight:700;color:#22D3EE;">0 unit</span>
+                    </div>
+                    <div>
+                      <span style="font-size:11px;color:#94A3B8;display:block;">Laba Transaksi</span>
+                      <span id="pos-info-profit" class="mono" style="font-size:12.5px;font-weight:700;color:#34D399;">Rp 0</span>
+                    </div>
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:end;">
+                    <div>
+                      <label for="pos-qty" class="field-label">Jumlah Beli</label>
+                      <div style="display:flex;align-items:center;">
+                        <button type="button" onclick="stepPosQty(-1)" class="btn btn-outline-cyan" style="border-radius:7px 0 0 7px;padding:9px 11px;">-</button>
+                        <input id="pos-qty" type="number" min="1" value="1" oninput="updateCheckoutTotals()" class="field-input mono" style="border-radius:0;text-align:center;font-weight:700;padding:9px 4px;" required />
+                        <button type="button" onclick="stepPosQty(1)" class="btn btn-outline-cyan" style="border-radius:0 7px 7px 0;padding:9px 11px;">+</button>
+                      </div>
+                    </div>
+
+                    <div style="padding:10px 14px;border-radius:7px;background:linear-gradient(135deg,rgba(6,182,212,0.18),rgba(99,102,241,0.18));border:1px solid rgba(6,182,212,0.4);text-align:right;">
+                      <span style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#22D3EE;display:block;">Total Harga</span>
+                      <span id="pos-total-harga" class="mono" style="font-size:19px;font-weight:700;color:#F8FAFC;">Rp 0</span>
+                    </div>
+                  </div>
+
+                  <!-- Uang Diterima & Quick Nominals -->
+                  <div>
+                    <label for="pos-uang-diterima" class="field-label">Uang Diterima (Rp)</label>
+                    <input id="pos-uang-diterima" type="number" min="0" step="500" oninput="updateCheckoutTotals()" class="field-input mono" style="font-size:15px;font-weight:700;" placeholder="Masukkan nominal uang tunai..." required />
+                    <div class="nominal-grid">
+                      <button type="button" onclick="setQuickNominal('exact')" class="nominal-btn">Uang Pas</button>
+                      <button type="button" onclick="setQuickNominal(20000)" class="nominal-btn">20.000</button>
+                      <button type="button" onclick="setQuickNominal(50000)" class="nominal-btn">50.000</button>
+                      <button type="button" onclick="setQuickNominal(100000)" class="nominal-btn">100.000</button>
+                    </div>
+                  </div>
+
+                  <!-- Real-Time Kembalian / Shortage Calculator Box -->
+                  <div id="pos-change-box" style="padding:12px 14px;border-radius:7px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);display:flex;align-items:center;justify-content:space-between;">
+                    <span id="pos-change-label" style="font-size:12.5px;font-weight:700;color:#6EE7B7;">Kembalian</span>
+                    <span id="pos-change-value" class="mono" style="font-size:17px;font-weight:700;color:#34D399;">Rp 0</span>
+                  </div>
+
+                  <button id="pos-submit-btn" type="submit" class="btn btn-emerald" style="width:100%;padding:11px;font-size:13.5px;">
+                    Simpan Transaksi &amp; Cetak Struk
+                  </button>
+                </form>
+              </div>
+
+              <!-- Thermal Digital Receipt -->
+              <div class="hud-card" style="padding:18px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                  <span class="mono" style="font-size:12px;font-weight:700;color:#22D3EE;">STRUK TRANSAKSI</span>
+                  <button id="btn-copy-struk" type="button" onclick="copyLastStruk()" class="btn btn-ghost btn-sm hidden">Salin Struk</button>
+                </div>
+
+                <div id="struk-placeholder" style="padding:22px 14px;border:1px dashed rgba(100,116,139,0.5);border-radius:7px;text-align:center;background:rgba(8,14,28,0.5);">
+                  <p style="font-size:12.5px;font-weight:600;color:#CBD5E1;">Belum ada transaksi diproses pada sesi ini.</p>
+                  <p style="font-size:11px;color:#64748B;margin-top:3px;">Rincian pembayaran, kembalian, dan sisa stok tampil otomatis di sini.</p>
+                </div>
+
+                <div id="struk-output" class="receipt-paper hidden">
+                  <div style="text-align:center;font-weight:700;color:#22D3EE;">================ STRUK TRANSAKSI ================</div>
+                  <div class="receipt-row"><span style="color:#94A3B8;">Waktu</span><span id="st-waktu">-</span></div>
+                  <div class="receipt-row"><span style="color:#94A3B8;">Kasir / Admin</span><span id="st-kasir" style="color:#FBBF24;">-</span></div>
+                  <div class="receipt-row"><span style="color:#94A3B8;">Barang</span><span id="st-barang" style="text-align:right;">-</span></div>
+                  <div class="receipt-row"><span style="color:#94A3B8;">Jumlah Beli</span><span id="st-qty">-</span></div>
+                  <div class="receipt-divider"></div>
+                  <div class="receipt-row" style="font-weight:700;font-size:13px;"><span>Total Harga</span><span id="st-total" style="color:#22D3EE;">Rp 0</span></div>
+                  <div class="receipt-row"><span>Uang Diterima</span><span id="st-bayar">Rp 0</span></div>
+                  <div class="receipt-row" style="font-weight:700;color:#34D399;"><span>Kembalian</span><span id="st-kembali">Rp 0</span></div>
+                  <div class="receipt-row" style="color:#A5B4FC;"><span>Keuntungan Toko</span><span id="st-laba">Rp 0</span></div>
+                  <div class="receipt-row"><span style="color:#94A3B8;">Sisa Stok</span><span id="st-stok">0 unit</span></div>
+                  <div id="st-alert" class="hidden" style="padding:7px 10px;border-radius:5px;font-family:var(--font-sans);font-size:11.5px;font-weight:600;text-align:center;margin-top:4px;"></div>
+                  <div class="receipt-divider"></div>
+                  <div style="text-align:center;font-size:10.5px;color:#94A3B8;">Tersimpan otomatis ke laporan_transaksi.txt</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================== -->
+        <!-- SECTION 3: LAPORAN TRANSAKSI (ADMIN)                -->
+        <!-- =================================================== -->
+        <section id="view-reports" class="view-section hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="kpi-grid-3">
+            <div class="hud-card kpi-card" style="border-left:3px solid #06B6D4;">
+              <div class="kpi-title" style="color:#22D3EE;">Total Omzet</div>
+              <div id="rep-omzet" class="kpi-value mono">Rp 0</div>
+            </div>
+            <div class="hud-card kpi-card" style="border-left:3px solid #10B981;">
+              <div class="kpi-title" style="color:#34D399;">Total Keuntungan</div>
+              <div id="rep-laba" class="kpi-value mono" style="color:#34D399;">Rp 0</div>
+            </div>
+            <div class="hud-card kpi-card" style="border-left:3px solid #6366F1;">
+              <div class="kpi-title" style="color:#A5B4FC;">Jumlah Transaksi</div>
+              <div id="rep-jumlah" class="kpi-value mono">0 transaksi</div>
+            </div>
+          </div>
+
+          <div class="hud-card hud-corners" style="overflow:hidden;">
+            <div style="padding:14px 16px;border-bottom:1px solid rgba(6,182,212,0.2);background:rgba(8,14,28,0.65);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:14px;font-weight:700;color:#F8FAFC;">Laporan Transaksi Penjualan</h2>
+                <p style="font-size:11.5px;color:#94A3B8;">Catatan seluruh transaksi penjualan beserta uang diterima dan kembalian.</p>
+              </div>
+              <button type="button" onclick="downloadTxt('laporan')" class="btn btn-cyan btn-sm">
+                Unduh laporan_transaksi.txt
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Kasir</th>
+                    <th>Barang</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Bayar</th>
+                    <th class="text-right">Kembali</th>
+                    <th class="text-right">Laba</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================== -->
+        <!-- SECTION 4: RIWAYAT LOGIN (ADMIN)                    -->
+        <!-- =================================================== -->
+        <section id="view-audit" class="view-section hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="hud-card hud-corners" style="overflow:hidden;">
+            <div style="padding:14px 16px;border-bottom:1px solid rgba(6,182,212,0.2);background:rgba(8,14,28,0.65);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:14px;font-weight:700;color:#F8FAFC;">Riwayat Login</h2>
+                <p style="font-size:11.5px;color:#94A3B8;">Log kronologis aktivitas masuk, gagal login, dan keluar aplikasi.</p>
+              </div>
+              <button type="button" onclick="downloadTxt('login')" class="btn btn-outline-indigo btn-sm">
+                Unduh riwayat_login.txt
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:60px;">No</th>
+                    <th style="width:120px;">Status</th>
+                    <th>User</th>
+                    <th>Peran / Keterangan</th>
+                    <th>Waktu Lengkap</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================== -->
+        <!-- SECTION 5: FILE DATABASE (.TXT) (ADMIN)             -->
+        <!-- =================================================== -->
+        <section id="view-txtfiles" class="view-section hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="pill-barang" onclick="selectTxtTab('barang')" class="btn btn-cyan btn-sm mono">data_barang.txt</button>
+              <button type="button" id="pill-laporan" onclick="selectTxtTab('laporan')" class="btn btn-ghost btn-sm mono">laporan_transaksi.txt</button>
+              <button type="button" id="pill-login" onclick="selectTxtTab('login')" class="btn btn-ghost btn-sm mono">riwayat_login.txt</button>
+            </div>
+            <button type="button" onclick="downloadActiveTxt()" class="btn btn-emerald btn-sm">
+              Download File .TXT
+            </button>
+          </div>
+
+          <div class="hud-card hud-corners" style="padding:16px;background:#050912;overflow-x:auto;">
+            <div class="mono" style="display:flex;justify-content:space-between;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid rgba(51,65,85,0.7);font-size:11.5px;color:#22D3EE;">
+              <span id="txt-active-name">data_barang.txt</span>
+              <span style="color:#94A3B8;">Format Tabel ASCII</span>
+            </div>
+            <pre id="txt-active-content" class="mono" style="font-size:12px;line-height:1.55;color:#E2E8F0;white-space:pre;"></pre>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS                                                    -->
+  <!-- ========================================================= -->
+
+  <!-- Modal: Tambah / Ubah Barang -->
+  <div id="modal-add-edit" class="modal-backdrop hidden">
+    <div class="hud-card hud-corners modal-box">
+      <div style="padding:14px 18px;border-bottom:1px solid rgba(6,182,212,0.2);background:rgba(8,14,28,0.8);display:flex;align-items:center;justify-content:space-between;">
+        <h3 id="modal-ae-title" style="font-size:14px;font-weight:700;color:#F8FAFC;">Tambah Data Barang</h3>
+        <button type="button" onclick="closeModal('modal-add-edit')" style="background:none;border:none;color:#94A3B8;font-size:18px;cursor:pointer;">×</button>
+      </div>
+      <form id="form-add-edit" style="padding:18px;display:flex;flex-direction:column;gap:13px;">
+        <input type="hidden" id="ae-orig-kode" />
+        <div>
+          <label for="ae-kode" class="field-label">Kode Barang</label>
+          <input id="ae-kode" type="text" class="field-input mono" style="text-transform:uppercase;" required placeholder="Contoh: BRG06" />
+        </div>
+        <div>
+          <label for="ae-nama" class="field-label">Nama Barang</label>
+          <input id="ae-nama" type="text" class="field-input" required placeholder="Contoh: Susu UHT 1L" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label for="ae-beli" class="field-label">Harga Beli (Rp)</label>
+            <input id="ae-beli" type="number" min="0" step="100" class="field-input mono" required placeholder="15000" />
+          </div>
+          <div>
+            <label for="ae-jual" class="field-label">Harga Jual (Rp)</label>
+            <input id="ae-jual" type="number" min="0" step="100" class="field-input mono" required placeholder="18500" />
+          </div>
+        </div>
+        <div>
+          <label id="ae-stok-lbl" for="ae-stok" class="field-label">Stok Awal</label>
+          <input id="ae-stok" type="number" min="0" class="field-input mono" required placeholder="10" />
+        </div>
+        <div id="ae-error" class="hidden" style="padding:9px 11px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.4);color:#FDA4AF;font-size:12px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.6);">
+          <button type="button" onclick="closeModal('modal-add-edit')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-cyan">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Restock -->
+  <div id="modal-restock" class="modal-backdrop hidden">
+    <div class="hud-card hud-corners modal-box" style="max-width:380px;">
+      <div style="padding:14px 18px;border-bottom:1px solid rgba(6,182,212,0.2);background:rgba(8,14,28,0.8);display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:14px;font-weight:700;color:#F8FAFC;">Tambah Stok Barang</h3>
+        <button type="button" onclick="closeModal('modal-restock')" style="background:none;border:none;color:#94A3B8;font-size:18px;cursor:pointer;">×</button>
+      </div>
+      <form id="form-restock" style="padding:18px;display:flex;flex-direction:column;gap:13px;">
+        <input type="hidden" id="rs-kode" />
+        <div style="padding:10px 12px;border-radius:7px;background:rgba(8,14,28,0.8);border:1px solid rgba(51,65,85,0.7);">
+          <div id="rs-badge" class="mono" style="font-size:11px;font-weight:700;color:#22D3EE;">BRG01</div>
+          <div id="rs-nama" style="font-size:14px;font-weight:700;color:#F8FAFC;margin-top:2px;">Nama Barang</div>
+          <div style="font-size:12px;color:#94A3B8;margin-top:2px;">Stok saat ini: <strong id="rs-current" class="mono" style="color:#F1F5F9;">0 unit</strong></div>
+        </div>
+        <div>
+          <label for="rs-add" class="field-label">Jumlah Penambahan (Unit)</label>
+          <input id="rs-add" type="number" min="1" value="5" oninput="updateRestockTotal()" class="field-input mono" style="font-weight:700;" required />
+        </div>
+        <div style="padding:10px 12px;border-radius:7px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.35);display:flex;justify-content:space-between;font-size:12.5px;">
+          <span style="color:#6EE7B7;">Total Stok Baru:</span>
+          <strong id="rs-total" class="mono" style="color:#34D399;">0 unit</strong>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid rgba(51,65,85,0.6);">
+          <button type="button" onclick="closeModal('modal-restock')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-emerald">Simpan Stok</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Hapus Barang -->
+  <div id="modal-delete" class="modal-backdrop hidden">
+    <div class="hud-card hud-corners modal-box" style="max-width:380px;padding:18px;">
+      <h3 style="font-size:14px;font-weight:700;color:#F8FAFC;">Konfirmasi Hapus Barang</h3>
+      <p id="del-desc" style="font-size:12.5px;color:#CBD5E1;margin:10px 0 16px;">Yakin ingin menghapus barang ini?</p>
+      <input type="hidden" id="del-kode" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid rgba(51,65,85,0.6);">
+        <button type="button" onclick="closeModal('modal-delete')" class="btn btn-ghost">Batal</button>
+        <button type="button" onclick="confirmDelete()" class="btn btn-rose">Hapus Barang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Reset Data Awal -->
+  <div id="modal-reset" class="modal-backdrop hidden">
+    <div class="hud-card hud-corners modal-box" style="max-width:380px;padding:18px;">
+      <h3 style="font-size:14px;font-weight:700;color:#F8FAFC;">Reset Data Awal</h3>
+      <p style="font-size:12.5px;color:#CBD5E1;margin:10px 0 16px;">Data inventaris dan riwayat transaksi akan dikembalikan ke kondisi awal (5 barang contoh). Lanjutkan?</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid rgba(51,65,85,0.6);">
+        <button type="button" onclick="closeModal('modal-reset')" class="btn btn-ghost">Batal</button>
+        <button type="button" onclick="confirmResetData()" class="btn btn-rose">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    const MAX_BARANG = 100;
+    const BATAS_STOK_MENIPIS = 5;
+
+    const ACCOUNTS = [
+      { username: "fachri", password: "fachri123", peran: "Admin Utama" },
+      { username: "annisa", password: "annisa123", peran: "Admin Gudang" },
+      { username: "sulung", password: "sulung123", peran: "Kasir 1" },
+      { username: "rifky",  password: "rifky123",  peran: "Kasir 2" }
+    ];
+
+    const INITIAL_ITEMS = [
+      { kode: "BRG01", nama: "Beras Premium 5kg", hargaBeli: 62000, hargaJual: 72000, stok: 18 },
+      { kode: "BRG02", nama: "Minyak Goreng 2L",  hargaBeli: 31000, hargaJual: 37000, stok: 4  },
+      { kode: "BRG03", nama: "Gula Pasir 1kg",    hargaBeli: 14500, hargaJual: 17500, stok: 25 },
+      { kode: "BRG04", nama: "Kopi Bubuk 250g",   hargaBeli: 18000, hargaJual: 24000, stok: 0  },
+      { kode: "BRG05", nama: "Teh Celup Kotak",   hargaBeli: 7500,  hargaJual: 10500, stok: 12 }
+    ];
+
+    const KEYS = {
+      ITEMS: "sims_pos_items_v2",
+      TRX: "sims_pos_trx_v2",
+      LOGS: "sims_pos_logs_v2"
+    };
+
+    let items = [];
+    let transactions = [];
+    let loginLogs = [];
+    let activeUser = null;
+    let failedCount = 0;
+    let lockedOut = false;
+    let currentTxtTab = "barang";
+    let lastReceiptText = "";
+
+    // Date & Formatting Utilities
+    function getIndonesianFullTime() {
+      const d = new Date();
+      const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+      const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} | Jam ${hh}:${mm}:${ss}`;
+    }
+
+    function getShortTimestamp() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return `${dd}-${mm}-${yyyy} ${hh}:${min}:${ss}`;
+    }
+
+    function formatRp(val) {
+      const num = Math.round(Number(val) || 0);
+      return "Rp " + num.toLocaleString("id-ID");
+    }
+
+    function padRight(str, len) {
+      const s = String(str);
+      return s.length >= len ? s.slice(0, len) : s + " ".repeat(len - s.length);
+    }
+
+    function padLeft(str, len) {
+      const s = String(str);
+      return s.length >= len ? s.slice(0, len) : " ".repeat(len - s.length) + s;
+    }
+
+    function cleanInput(str) {
+      return String(str).replace(/\|/g, "-").trim();
+    }
+
+    function isCashierRole(role) {
+      return String(role).toLowerCase().includes("kasir");
+    }
+
+    // Storage Management
+    function loadAllData() {
+      try {
+        const rawItems = localStorage.getItem(KEYS.ITEMS);
+        items = rawItems ? JSON.parse(rawItems) : JSON.parse(JSON.stringify(INITIAL_ITEMS));
+
+        const rawTrx = localStorage.getItem(KEYS.TRX);
+        transactions = rawTrx ? JSON.parse(rawTrx) : [];
+
+        const rawLogs = localStorage.getItem(KEYS.LOGS);
+        loginLogs = rawLogs ? JSON.parse(rawLogs) : [];
+      } catch (err) {
+        items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+        transactions = [];
+        loginLogs = [];
+      }
+    }
+
+    function saveAllData() {
+      try {
+        localStorage.setItem(KEYS.ITEMS, JSON.stringify(items));
+        localStorage.setItem(KEYS.TRX, JSON.stringify(transactions));
+        localStorage.setItem(KEYS.LOGS, JSON.stringify(loginLogs));
+      } catch (err) {
+        showToast("Gagal menyimpan data ke penyimpanan lokal.", "error");
+      }
+    }
+
+    function showToast(msg, type = "success") {
+      const wrap = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colors = {
+        success: "border-color:rgba(6,182,212,0.5);color:#22D3EE;",
+        warning: "border-color:rgba(245,158,11,0.5);color:#FBBF24;",
+        error: "border-color:rgba(244,63,94,0.5);color:#FDA4AF;"
+      };
+      el.className = "toast-item";
+      el.style.cssText = colors[type] || colors.success;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    // Auth & Login Logs
+    function recordLoginEvent(status, username, roleInfo) {
+      const user = username && username.trim() ? username.trim() : "(kosong)";
+      const time = getIndonesianFullTime();
+      loginLogs.push({
+        status,
+        username: user,
+        peran: roleInfo,
+        waktu: time,
+        raw: `[${status}] User: ${user} (${roleInfo}) | ${time}`
+      });
+      saveAllData();
+    }
+
+    function togglePassword() {
+      const inp = document.getElementById("login-pass");
+      const openIco = document.getElementById("eye-open");
+      const closeIco = document.getElementById("eye-closed");
+      if (inp.type === "password") {
+        inp.type = "text";
+        openIco.classList.add("hidden");
+        closeIco.classList.remove("hidden");
+      } else {
+        inp.type = "password";
+        openIco.classList.remove("hidden");
+        closeIco.classList.add("hidden");
+      }
+    }
+
+    function resetLoginLock() {
+      failedCount = 0;
+      lockedOut = false;
+      document.getElementById("login-lock-box").classList.add("hidden");
+      document.getElementById("login-err-box").classList.add("hidden");
+      document.getElementById("login-user").disabled = false;
+      document.getElementById("login-pass").disabled = false;
+      document.getElementById("login-submit-btn").disabled = false;
+      document.getElementById("login-user").value = "";
+      document.getElementById("login-pass").value = "";
+      document.getElementById("login-user").focus();
+      showToast("Sesi login telah direset.", "success");
+    }
+
+    document.getElementById("login-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (lockedOut) return;
+
+      const u = document.getElementById("login-user").value.trim();
+      const p = document.getElementById("login-pass").value;
+
+      const found = ACCOUNTS.find((acc) => acc.username === u && acc.password === p);
+      if (found) {
+        failedCount = 0;
+        activeUser = found;
+        recordLoginEvent("BERHASIL", found.username, found.peran);
+        document.getElementById("login-err-box").classList.add("hidden");
+        openWorkspace();
+        showToast(`Selamat datang, ${found.username} (${found.peran}).`, "success");
+      } else {
+        failedCount++;
+        recordLoginEvent("GAGAL", u, `Percobaan ke-${failedCount}`);
+        const rem = 3 - failedCount;
+        if (rem <= 0) {
+          lockedOut = true;
+          document.getElementById("login-err-box").classList.add("hidden");
+          document.getElementById("login-lock-box").classList.remove("hidden");
+          document.getElementById("login-user").disabled = true;
+          document.getElementById("login-pass").disabled = true;
+          document.getElementById("login-submit-btn").disabled = true;
+        } else {
+          document.getElementById("login-err-msg").textContent = `Username atau password salah. Sisa percobaan: ${rem}`;
+          document.getElementById("login-err-box").classList.remove("hidden");
+        }
+      }
+    });
+
+    function openWorkspace() {
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+
+      const kasirMode = isCashierRole(activeUser.peran);
+      document.getElementById("active-username").textContent = activeUser.username;
+      const roleBadge = document.getElementById("active-role-badge");
+      roleBadge.textContent = activeUser.peran;
+      roleBadge.className = kasirMode ? "badge badge-amber" : "badge badge-cyan";
+
+      document.getElementById("pos-operator-name").textContent = `${activeUser.username} (${activeUser.peran})`;
+
+      const sidebar = document.getElementById("admin-sidebar");
+      if (kasirMode) {
+        sidebar.classList.add("hidden");
+      } else {
+        sidebar.classList.remove("hidden");
+      }
+
+      refreshAll();
+      switchView(kasirMode ? "pos" : "inventory");
+    }
+
+    function logoutApp() {
+      if (activeUser) {
+        saveAllData();
+        recordLoginEvent("LOGOUT", activeUser.username, activeUser.peran);
+        showToast("Data tersimpan. Anda telah keluar dari sistem.", "success");
+      }
+      activeUser = null;
+      document.getElementById("login-pass").value = "";
+      document.getElementById("app-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+
+    function switchView(viewName) {
+      if (activeUser && isCashierRole(activeUser.peran) && viewName !== "pos") {
+        viewName = "pos";
+      }
+
+      document.querySelectorAll(".view-section").forEach((sec) => {
+        sec.classList.add("hidden");
+      });
+      document.getElementById(`view-${viewName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        if (btn.dataset.view === viewName) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+
+      if (viewName === "txtfiles") {
+        renderTxtPreview();
+      }
+    }
+
+    function refreshAll() {
+      renderInventory();
+      renderPosCatalog();
+      renderPosDropdown();
+      renderReports();
+      renderAudit();
+      renderTxtPreview();
+    }
+
+    // =========================================================
+    // 1. INVENTARIS BARANG
+    // =========================================================
+    function renderInventory() {
+      const tbody = document.getElementById("inv-tbody");
+      const q = document.getElementById("inv-search").value.trim().toLowerCase();
+
+      const totalSku = items.length;
+      const totalUnits = items.reduce((acc, b) => acc + b.stok, 0);
+      const lowCount = items.filter((b) => b.stok <= BATAS_STOK_MENIPIS).length;
+      const totalAsset = items.reduce((acc, b) => acc + (b.hargaBeli * b.stok), 0);
+
+      document.getElementById("kpi-sku").textContent = `${totalSku} / ${MAX_BARANG}`;
+      document.getElementById("kpi-units").textContent = `${totalUnits} unit`;
+      document.getElementById("kpi-alerts").textContent = `${lowCount} item`;
+      document.getElementById("kpi-asset").textContent = formatRp(totalAsset);
+
+      const list = items.filter((b) =>
+        !q || b.kode.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#94A3B8;">Tidak ada data barang yang sesuai.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((b) => {
+        let badge = `<span class="badge badge-emerald">Aman</span>`;
+        if (b.stok === 0) badge = `<span class="badge badge-rose">HABIS</span>`;
+        else if (b.stok <= BATAS_STOK_MENIPIS) badge = `<span class="badge badge-amber">HAMPIR HABIS</span>`;
+
+        return `
+          <tr>
+            <td class="mono" style="font-weight:700;color:#22D3EE;">${b.kode}</td>
+            <td style="font-weight:600;color:#F8FAFC;">${b.nama}</td>
+            <td class="mono text-right" style="color:#94A3B8;">${formatRp(b.hargaBeli)}</td>
+            <td class="mono text-right" style="font-weight:600;">${formatRp(b.hargaJual)}</td>
+            <td class="mono text-right" style="font-weight:700;">${b.stok}</td>
+            <td>${badge}</td>
+            <td class="text-right">
+              <div style="display:inline-flex;gap:6px;">
+                <button type="button" onclick="openRestock('${b.kode}')" class="btn btn-outline-emerald btn-sm">Restock</button>
+                <button type="button" onclick="openModal('modal-add-edit', false, '${b.kode}')" class="btn btn-outline-indigo btn-sm">Ubah</button>
+                <button type="button" onclick="openDelete('${b.kode}')" class="btn btn-outline-rose btn-sm">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function sortInventoryByCode() {
+      if (items.length <= 1) {
+        showToast("Data barang belum cukup untuk diurutkan.", "warning");
+        return;
+      }
+      items.sort((a, b) => a.kode.localeCompare(b.kode));
+      saveAllData();
+      refreshAll();
+      showToast("Data barang berhasil diurutkan berdasarkan kode.", "success");
+    }
+
+    // Modals Logic
+    function openModal(id, isAdd = true, kode = "") {
+      if (id === "modal-add-edit") {
+        const err = document.getElementById("ae-error");
+        err.classList.add("hidden");
+        const kodeInp = document.getElementById("ae-kode");
+
+        if (isAdd) {
+          if (items.length >= MAX_BARANG) {
+            showToast("Kapasitas penyimpanan barang sudah maksimal (100).", "error");
+            return;
+          }
+          document.getElementById("modal-ae-title").textContent = "Tambah Data Barang";
+          document.getElementById("ae-orig-kode").value = "";
+          kodeInp.value = "";
+          kodeInp.disabled = false;
+          document.getElementById("ae-nama").value = "";
+          document.getElementById("ae-beli").value = "";
+          document.getElementById("ae-jual").value = "";
+          document.getElementById("ae-stok-lbl").textContent = "Stok Awal";
+          document.getElementById("ae-stok").value = "";
+        } else {
+          const target = items.find((b) => b.kode === kode);
+          if (!target) return;
+          document.getElementById("modal-ae-title").textContent = `Ubah Data Barang (${target.kode})`;
+          document.getElementById("ae-orig-kode").value = target.kode;
+          kodeInp.value = target.kode;
+          kodeInp.disabled = true;
+          document.getElementById("ae-nama").value = target.nama;
+          document.getElementById("ae-beli").value = target.hargaBeli;
+          document.getElementById("ae-jual").value = target.hargaJual;
+          document.getElementById("ae-stok-lbl").textContent = "Stok Baru";
+          document.getElementById("ae-stok").value = target.stok;
+        }
+      }
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    document.getElementById("form-add-edit").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const orig = document.getElementById("ae-orig-kode").value;
+      const kode = cleanInput(document.getElementById("ae-kode").value.toUpperCase());
+      const nama = cleanInput(document.getElementById("ae-nama").value);
+      const beli = Number(document.getElementById("ae-beli").value);
+      const jual = Number(document.getElementById("ae-jual").value);
+      const stok = parseInt(document.getElementById("ae-stok").value, 10);
+      const err = document.getElementById("ae-error");
+
+      if (!kode || !nama) {
+        err.textContent = "Kode dan nama barang wajib diisi.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (beli < 0 || jual < 0 || stok < 0 || isNaN(stok)) {
+        err.textContent = "Harga dan stok tidak boleh bernilai negatif.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      if (orig) {
+        const item = items.find((b) => b.kode === orig);
+        if (item) {
+          item.nama = nama;
+          item.hargaBeli = beli;
+          item.hargaJual = jual;
+          item.stok = stok;
+          saveAllData();
+          refreshAll();
+          closeModal("modal-add-edit");
+          showToast(`Data barang ${orig} berhasil diperbarui.`, "success");
+        }
+      } else {
+        if (items.some((b) => b.kode.toLowerCase() === kode.toLowerCase())) {
+          err.textContent = `Kode barang '${kode}' sudah terdaftar.`;
+          err.classList.remove("hidden");
+          return;
+        }
+        items.push({ kode, nama, hargaBeli: beli, hargaJual: jual, stok });
+        saveAllData();
+        refreshAll();
+        closeModal("modal-add-edit");
+        showToast(`Barang '${nama}' berhasil ditambahkan.`, "success");
+      }
+    });
+
+    function openRestock(kode) {
+      const item = items.find((b) => b.kode === kode);
+      if (!item) return;
+      document.getElementById("rs-kode").value = item.kode;
+      document.getElementById("rs-badge").textContent = item.kode;
+      document.getElementById("rs-nama").textContent = item.nama;
+      document.getElementById("rs-current").textContent = `${item.stok} unit`;
+      document.getElementById("rs-add").value = 5;
+      updateRestockTotal();
+      openModal("modal-restock");
+    }
+
+    function updateRestockTotal() {
+      const kode = document.getElementById("rs-kode").value;
+      const item = items.find((b) => b.kode === kode);
+      if (!item) return;
+      const add = Math.max(0, parseInt(document.getElementById("rs-add").value, 10) || 0);
+      document.getElementById("rs-total").textContent = `${item.stok + add} unit`;
+    }
+
+    document.getElementById("form-restock").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const kode = document.getElementById("rs-kode").value;
+      const add = parseInt(document.getElementById("rs-add").value, 10);
+      const item = items.find((b) => b.kode === kode);
+      if (!item || isNaN(add) || add <= 0) {
+        showToast("Jumlah penambahan stok minimal 1 unit.", "error");
+        return;
+      }
+      const oldStock = item.stok;
+      item.stok += add;
+      saveAllData();
+      refreshAll();
+      closeModal("modal-restock");
+      showToast(`Stok ${item.nama}: ${oldStock} + ${add} = ${item.stok} unit.`, "success");
+    });
+
+    function openDelete(kode) {
+      const item = items.find((b) => b.kode === kode);
+      if (!item) return;
+      document.getElementById("del-kode").value = item.kode;
+      document.getElementById("del-desc").textContent = `Yakin ingin menghapus '${item.nama}' (${item.kode}) dari daftar barang?`;
+      openModal("modal-delete");
+    }
+
+    function confirmDelete() {
+      const kode = document.getElementById("del-kode").value;
+      const idx = items.findIndex((b) => b.kode === kode);
+      if (idx !== -1) {
+        const removed = items[idx].nama;
+        items.splice(idx, 1);
+        saveAllData();
+        refreshAll();
+        closeModal("modal-delete");
+        showToast(`Barang '${removed}' berhasil dihapus.`, "success");
+      }
+    }
+
+    function confirmResetData() {
+      items = JSON.parse(JSON.stringify(INITIAL_ITEMS));
+      transactions = [];
+      saveAllData();
+      document.getElementById("struk-output").classList.add("hidden");
+      document.getElementById("struk-placeholder").classList.remove("hidden");
+      document.getElementById("btn-copy-struk").classList.add("hidden");
+      refreshAll();
+      closeModal("modal-reset");
+      showToast("Data inventaris & laporan berhasil direset.", "success");
+    }
+
+    // =========================================================
+    // 2. TRANSAKSI PENJUALAN (POS + KEMBALIAN)
+    // =========================================================
+    function renderPosCatalog() {
+      const grid = document.getElementById("pos-catalog-grid");
+      const q = document.getElementById("pos-catalog-search").value.trim().toLowerCase();
+      const selectedKode = document.getElementById("pos-select-item").value;
+
+      const list = items.filter((b) =>
+        !q || b.kode.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q)
+      );
+
+      if (list.length === 0) {
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#94A3B8;font-size:12.5px;padding:20px;">Barang tidak ditemukan.</p>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((b) => {
+        const out = b.stok === 0;
+        const selected = b.kode === selectedKode;
+        let badge = `<span class="badge badge-emerald" style="font-size:10px;">Stok: ${b.stok}</span>`;
+        if (out) badge = `<span class="badge badge-rose" style="font-size:10px;">HABIS</span>`;
+        else if (b.stok <= BATAS_STOK_MENIPIS) badge = `<span class="badge badge-amber" style="font-size:10px;">Sisa: ${b.stok}</span>`;
+
+        return `
+          <div onclick="${out ? "" : `chooseCatalogItem('${b.kode}')`}"
+               class="catalog-item ${out ? "out-of-stock" : ""} ${selected ? "selected" : ""}">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                <span class="mono" style="font-size:11px;font-weight:700;color:#22D3EE;">${b.kode}</span>
+                ${badge}
+              </div>
+              <div style="font-size:13px;font-weight:700;color:#F8FAFC;line-height:1.3;">${b.nama}</div>
+            </div>
+            <div class="mono" style="font-size:13px;font-weight:700;color:#FBBF24;padding-top:6px;border-top:1px solid rgba(51,65,85,0.6);">
+              ${formatRp(b.hargaJual)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPosDropdown() {
+      const sel = document.getElementById("pos-select-item");
+      const prev = sel.value;
+
+      if (items.length === 0) {
+        sel.innerHTML = `<option value="">-- Belum ada barang tersedia --</option>`;
+        updateCheckoutTotals();
+        return;
+      }
+
+      sel.innerHTML = items.map((b) => {
+        const info = b.stok === 0 ? "HABIS" : `Stok: ${b.stok}`;
+        return `<option value="${b.kode}" ${b.stok === 0 ? "disabled" : ""}>${b.kode} — ${b.nama} (${formatRp(b.hargaJual)} | ${info})</option>`;
+      }).join("");
+
+      const valid = items.find((b) => b.kode === prev && b.stok > 0);
+      if (valid) {
+        sel.value = prev;
+      } else {
+        const firstAvail = items.find((b) => b.stok > 0);
+        if (firstAvail) sel.value = firstAvail.kode;
+      }
+      onPosItemChanged();
+    }
+
+    function chooseCatalogItem(kode) {
+      document.getElementById("pos-select-item").value = kode;
+      document.getElementById("pos-qty").value = 1;
+      onPosItemChanged();
+    }
+
+    function onPosItemChanged() {
+      const kode = document.getElementById("pos-select-item").value;
+      const item = items.find((b) => b.kode === kode);
+      const qty = Math.max(1, parseInt(document.getElementById("pos-qty").value, 10) || 1);
+      if (item && item.stok > 0) {
+        document.getElementById("pos-uang-diterima").value = item.hargaJual * qty;
+      } else {
+        document.getElementById("pos-uang-diterima").value = "";
+      }
+      updateCheckoutTotals();
+    }
+
+    function stepPosQty(delta) {
+      const inp = document.getElementById("pos-qty");
+      const cur = parseInt(inp.value, 10) || 1;
+      inp.value = Math.max(1, cur + delta);
+      updateCheckoutTotals();
+    }
+
+    function setQuickNominal(val) {
+      const kode = document.getElementById("pos-select-item").value;
+      const item = items.find((b) => b.kode === kode);
+      const qty = Math.max(1, parseInt(document.getElementById("pos-qty").value, 10) || 1);
+      const total = item ? item.hargaJual * qty : 0;
+      const cashInp = document.getElementById("pos-uang-diterima");
+      cashInp.value = val === "exact" ? total : val;
+      updateCheckoutTotals();
+    }
+
+    function updateCheckoutTotals() {
+      const kode = document.getElementById("pos-select-item").value;
+      const item = items.find((b) => b.kode === kode);
+      const qty = parseInt(document.getElementById("pos-qty").value, 10) || 0;
+      const cashRaw = document.getElementById("pos-uang-diterima").value;
+      const cash = cashRaw === "" ? 0 : Number(cashRaw);
+
+      const changeBox = document.getElementById("pos-change-box");
+      const changeLbl = document.getElementById("pos-change-label");
+      const changeVal = document.getElementById("pos-change-value");
+      const submitBtn = document.getElementById("pos-submit-btn");
+
+      renderPosCatalog();
+
+      if (!item || item.stok <= 0) {
+        document.getElementById("pos-info-price").textContent = "Rp 0";
+        document.getElementById("pos-info-stock").textContent = "0 unit";
+        document.getElementById("pos-info-profit").textContent = "Rp 0";
+        document.getElementById("pos-total-harga").textContent = "Rp 0";
+        changeBox.style.background = "rgba(244,63,94,0.14)";
+        changeBox.style.borderColor = "rgba(244,63,94,0.4)";
+        changeLbl.style.color = "#FDA4AF";
+        changeLbl.textContent = "Stok Barang Habis";
+        changeVal.style.color = "#FB7185";
+        changeVal.textContent = "-";
+        submitBtn.disabled = true;
+        return;
+      }
+
+      const safeQty = Math.max(0, qty);
+      const totalHarga = item.hargaJual * safeQty;
+      const laba = (item.hargaJual - item.hargaBeli) * safeQty;
+
+      document.getElementById("pos-info-price").textContent = formatRp(item.hargaJual);
+      document.getElementById("pos-info-stock").textContent = `${item.stok} unit`;
+      document.getElementById("pos-info-profit").textContent = formatRp(laba);
+      document.getElementById("pos-total-harga").textContent = formatRp(totalHarga);
+
+      if (qty <= 0 || qty > item.stok) {
+        changeBox.style.background = "rgba(244,63,94,0.14)";
+        changeBox.style.borderColor = "rgba(244,63,94,0.4)";
+        changeLbl.style.color = "#FDA4AF";
+        changeLbl.textContent = qty <= 0 ? "Jumlah Minimal 1 Unit" : `Stok Maksimal ${item.stok} Unit`;
+        changeVal.style.color = "#FB7185";
+        changeVal.textContent = "Tidak Valid";
+        submitBtn.disabled = true;
+        return;
+      }
+
+      const selisih = cash - totalHarga;
+      if (selisih < 0) {
+        changeBox.style.background = "rgba(244,63,94,0.14)";
+        changeBox.style.borderColor = "rgba(244,63,94,0.4)";
+        changeLbl.style.color = "#FDA4AF";
+        changeLbl.textContent = "Uang Kurang";
+        changeVal.style.color = "#FB7185";
+        changeVal.textContent = formatRp(Math.abs(selisih));
+        submitBtn.disabled = true;
+      } else {
+        changeBox.style.background = "rgba(16,185,129,0.14)";
+        changeBox.style.borderColor = "rgba(16,185,129,0.4)";
+        changeLbl.style.color = "#6EE7B7";
+        changeLbl.textContent = "Kembalian";
+        changeVal.style.color = "#34D399";
+        changeVal.textContent = formatRp(selisih);
+        submitBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("pos-checkout-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const kode = document.getElementById("pos-select-item").value;
+      const qty = parseInt(document.getElementById("pos-qty").value, 10);
+      const uangDiterima = Number(document.getElementById("pos-uang-diterima").value);
+      const item = items.find((b) => b.kode === kode);
+
+      if (!item || item.stok <= 0 || qty <= 0 || qty > item.stok) return;
+
+      const totalHarga = item.hargaJual * qty;
+      if (uangDiterima < totalHarga) {
+        showToast("Uang diterima kurang dari total harga.", "error");
+        return;
+      }
+
+      const kembalian = uangDiterima - totalHarga;
+      const keuntungan = (item.hargaJual - item.hargaBeli) * qty;
+      item.stok -= qty;
+
+      const trx = {
+        waktu: getShortTimestamp(),
+        kasir: activeUser.username,
+        kode: item.kode,
+        nama: item.nama,
+        qty,
+        hargaJual: item.hargaJual,
+        totalHarga,
+        uangDiterima,
+        kembalian,
+        keuntungan,
+        sisaStok: item.stok
+      };
+      transactions.push(trx);
+      saveAllData();
+      renderStruk(trx);
+
+      document.getElementById("pos-qty").value = 1;
+      refreshAll();
+      showToast("Transaksi berhasil disimpan.", "success");
+    });
+
+    function renderStruk(trx) {
+      document.getElementById("struk-placeholder").classList.add("hidden");
+      document.getElementById("struk-output").classList.remove("hidden");
+      document.getElementById("btn-copy-struk").classList.remove("hidden");
+
+      document.getElementById("st-waktu").textContent = trx.waktu;
+      document.getElementById("st-kasir").textContent = trx.kasir;
+      document.getElementById("st-barang").textContent = `${trx.nama} (${trx.kode})`;
+      document.getElementById("st-qty").textContent = `${trx.qty} unit x ${formatRp(trx.hargaJual)}`;
+      document.getElementById("st-total").textContent = formatRp(trx.totalHarga);
+      document.getElementById("st-bayar").textContent = formatRp(trx.uangDiterima);
+      document.getElementById("st-kembali").textContent = formatRp(trx.kembalian);
+      document.getElementById("st-laba").textContent = formatRp(trx.keuntungan);
+      document.getElementById("st-stok").textContent = `${trx.sisaStok} unit`;
+
+      const alertBox = document.getElementById("st-alert");
+      if (trx.sisaStok === 0) {
+        alertBox.textContent = `Stok '${trx.nama}' sekarang HABIS (0)!`;
+        alertBox.style.background = "rgba(244,63,94,0.18)";
+        alertBox.style.border = "1px solid rgba(244,63,94,0.4)";
+        alertBox.style.color = "#FDA4AF";
+        alertBox.classList.remove("hidden");
+      } else if (trx.sisaStok <= BATAS_STOK_MENIPIS) {
+        alertBox.textContent = `Stok '${trx.nama}' hampir habis (tersisa ${trx.sisaStok} unit)!`;
+        alertBox.style.background = "rgba(245,158,11,0.18)";
+        alertBox.style.border = "1px solid rgba(245,158,11,0.4)";
+        alertBox.style.color = "#FDE68A";
+        alertBox.classList.remove("hidden");
+      } else {
+        alertBox.classList.add("hidden");
+      }
+
+      lastReceiptText = [
+        "================ STRUK TRANSAKSI ================",
+        `Waktu           : ${trx.waktu}`,
+        `Kasir / Admin   : ${trx.kasir}`,
+        `Barang          : ${trx.nama} (${trx.kode})`,
+        `Jumlah Beli     : ${trx.qty} unit x ${formatRp(trx.hargaJual)}`,
+        `Total Harga     : ${formatRp(trx.totalHarga)}`,
+        `Uang Diterima   : ${formatRp(trx.uangDiterima)}`,
+        `Kembalian       : ${formatRp(trx.kembalian)}`,
+        `Keuntungan Toko : ${formatRp(trx.keuntungan)}`,
+        `Sisa Stok       : ${trx.sisaStok} unit`,
+        "================================================="
+      ].join("\n");
+    }
+
+    function copyLastStruk() {
+      if (!lastReceiptText) return;
+      const ta = document.createElement("textarea");
+      ta.value = lastReceiptText;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Struk transaksi berhasil disalin.", "success");
+      } catch (err) {
+        showToast("Gagal menyalin struk.", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================
+    // 3. LAPORAN TRANSAKSI
+    // =========================================================
+    function renderReports() {
+      const tbody = document.getElementById("rep-tbody");
+      const omzet = transactions.reduce((s, t) => s + t.totalHarga, 0);
+      const laba = transactions.reduce((s, t) => s + t.keuntungan, 0);
+
+      document.getElementById("rep-omzet").textContent = formatRp(omzet);
+      document.getElementById("rep-laba").textContent = formatRp(laba);
+      document.getElementById("rep-jumlah").textContent = `${transactions.length} transaksi`;
+
+      if (transactions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:#94A3B8;">Belum ada riwayat transaksi yang tersimpan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = transactions.map((t) => `
+        <tr>
+          <td class="mono" style="font-size:12px;color:#CBD5E1;">${t.waktu}</td>
+          <td style="font-weight:700;color:#FBBF24;">${t.kasir}</td>
+          <td><span class="mono" style="color:#22D3EE;font-weight:700;">${t.kode}</span> — ${t.nama}</td>
+          <td class="mono text-right">${t.qty}</td>
+          <td class="mono text-right" style="font-weight:700;">${formatRp(t.totalHarga)}</td>
+          <td class="mono text-right" style="color:#CBD5E1;">${formatRp(t.uangDiterima ?? t.totalHarga)}</td>
+          <td class="mono text-right" style="color:#34D399;">${formatRp(t.kembalian ?? 0)}</td>
+          <td class="mono text-right" style="color:#A5B4FC;font-weight:700;">+${formatRp(t.keuntungan)}</td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================
+    // 4. RIWAYAT LOGIN
+    // =========================================================
+    function renderAudit() {
+      const tbody = document.getElementById("audit-tbody");
+      if (loginLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#94A3B8;">Belum ada riwayat login yang tersimpan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = loginLogs.slice().reverse().map((log, i) => {
+        const num = loginLogs.length - i;
+        let bClass = "badge-emerald";
+        if (log.status === "GAGAL") bClass = "badge-rose";
+        else if (log.status === "LOGOUT") bClass = "badge-indigo";
+
+        return `
+          <tr>
+            <td class="mono" style="color:#94A3B8;">${num}</td>
+            <td><span class="badge ${bClass}">[${log.status}]</span></td>
+            <td class="mono" style="font-weight:700;color:#22D3EE;">${log.username}</td>
+            <td style="color:#CBD5E1;">${log.peran}</td>
+            <td class="mono" style="font-size:12px;color:#94A3B8;">${log.waktu}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================
+    // 5. FILE DATABASE (.TXT)
+    // =========================================================
+    function buildBarangTxt() {
+      const lines = [
+        "==============================================================================",
+        "                         DATABASE STOK BARANG TOKO                            ",
+        "==============================================================================",
+        `${padRight("KODE", 10)} | ${padRight("NAMA BARANG", 26)} | ${padLeft("HARGA BELI", 12)} | ${padLeft("HARGA JUAL", 12)} | ${padLeft("STOK", 6)}`,
+        "------------------------------------------------------------------------------"
+      ];
+      items.forEach((b) => {
+        lines.push(`${padRight(b.kode, 10)} | ${padRight(b.nama, 26)} | ${padLeft(Math.round(b.hargaBeli), 12)} | ${padLeft(Math.round(b.hargaJual), 12)} | ${padLeft(b.stok, 6)}`);
+      });
+      lines.push("==============================================================================");
+      return lines.join("\n");
+    }
+
+    function buildLaporanTxt() {
+      if (transactions.length === 0) return "Belum ada riwayat transaksi yang tersimpan.\n";
+      return transactions.map((t) =>
+        `[${t.waktu}] Kasir: ${t.kasir} | Kode: ${t.kode} | Barang: ${t.nama} | Qty: ${t.qty} | Total: Rp ${Math.round(t.totalHarga)} | Bayar: Rp ${Math.round(t.uangDiterima ?? t.totalHarga)} | Kembali: Rp ${Math.round(t.kembalian ?? 0)} | Laba: Rp ${Math.round(t.keuntungan)}`
+      ).join("\n") + "\n";
+    }
+
+    function buildLoginTxt() {
+      if (loginLogs.length === 0) return "Belum ada riwayat login yang tersimpan.\n";
+      return loginLogs.map((l) => l.raw).join("\n") + "\n";
+    }
+
+    function selectTxtTab(tab) {
+      currentTxtTab = tab;
+      ["barang", "laporan", "login"].forEach((key) => {
+        const el = document.getElementById(`pill-${key}`);
+        el.className = key === tab ? "btn btn-cyan btn-sm mono" : "btn btn-ghost btn-sm mono";
+      });
+      renderTxtPreview();
+    }
+
+    function renderTxtPreview() {
+      const names = { barang: "data_barang.txt", laporan: "laporan_transaksi.txt", login: "riwayat_login.txt" };
+      const builders = { barang: buildBarangTxt, laporan: buildLaporanTxt, login: buildLoginTxt };
+      document.getElementById("txt-active-name").textContent = names[currentTxtTab];
+      document.getElementById("txt-active-content").textContent = builders[currentTxtTab]();
+    }
+
+    function downloadTxt(type) {
+      const names = { barang: "data_barang.txt", laporan: "laporan_transaksi.txt", login: "riwayat_login.txt" };
+      const builders = { barang: buildBarangTxt, laporan: buildLaporanTxt, login: buildLoginTxt };
+      const blob = new Blob([builders[type]()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = names[type];
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`File ${names[type]} berhasil diunduh.`, "success");
+    }
+
+    function downloadActiveTxt() {
+      downloadTxt(currentTxtTab);
+    }
+
+    // Live Clocks & Init
+    function tickClocks() {
+      const now = getIndonesianFullTime();
+      const c1 = document.getElementById("login-clock");
+      const c2 = document.getElementById("header-clock");
+      if (c1) c1.textContent = now;
+      if (c2) c2.textContent = now;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadAllData();
+      tickClocks();
+      setInterval(tickClocks, 1000);
+    });
+  </script>
+</body>
+</html>
